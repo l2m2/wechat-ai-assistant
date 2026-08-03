@@ -162,17 +162,42 @@ class StatusBarController {
 }
 ```
 
-### 2.5 调用 LLM 生成建议
+### 2.5 调用 LLM 生成建议（按场景取模板）
+
+回复风格由**用户选中的场景**决定。用一张「场景 → 风格维度」映射表，
+`generateSuggestions` 增加一个 `scene` 入参，据此拼出对应的 prompt。
+场景清单与风格维度见 `README.md`「预设场景」一节。
 
 ```swift
-func generateSuggestions(context: [String], completion: @escaping ([String]) -> Void) {
-    let prompt = """
+struct Scene {
+    let key: String        // 如 "work.client"
+    let title: String      // 如 "客户/甲方沟通"
+    let styles: [String]   // 如 ["正式", "委婉", "简短干练"]
+}
+
+// 初版硬编码 9 个场景 + 一个「通用」兜底，实际清单见 README
+let scenes: [Scene] = [
+    Scene(key: "work.client", title: "客户/甲方沟通", styles: ["正式", "委婉", "简短干练"]),
+    Scene(key: "work.peer",   title: "同事协作",       styles: ["友好", "直接", "简短"]),
+    // …其余工作/社交场景照 README 补全
+    Scene(key: "general",     title: "通用",           styles: ["幽默", "真诚", "简短"]),
+]
+
+func buildPrompt(context: [String], scene: Scene) -> String {
+    let styleList = scene.styles.joined(separator: "、")
+    return """
     以下是一段聊天记录（按时间顺序）：
     \(context.joined(separator: "\n"))
 
-    请根据上下文，生成3条不同风格的回复建议（幽默/真诚/简短），
+    当前沟通场景：\(scene.title)。
+    请根据上下文，生成 \(scene.styles.count) 条回复建议，
+    风格分别为：\(styleList)。
     只输出JSON数组格式：["建议1","建议2","建议3"]
     """
+}
+
+func generateSuggestions(context: [String], scene: Scene, completion: @escaping ([String]) -> Void) {
+    let prompt = buildPrompt(context: context, scene: scene)
 
     var request = URLRequest(url: URL(string: "https://api.deepseek.com/v1/chat/completions")!)
     request.httpMethod = "POST"
@@ -195,8 +220,9 @@ func generateSuggestions(context: [String], completion: @escaping ([String]) -> 
 
 ## 第三步：串联起来的最小可行流程
 
-1. 用 `NSTimer` 每隔1-2秒轮询一次当前聊天窗口的文本内容（对比上次内容有无变化，避免重复请求AI）
-2. 内容变化时，触发 `generateSuggestions`
+1. 用户点开菜单栏悬浮窗，在顶部场景选择器里选一个场景（工作/社交，或「通用」兜底）
+2. 选中场景时读取当前聊天窗口文本，按需触发 `generateSuggestions(context:scene:)`
+   （按需生成而非轮询，避免用户还没选场景就重复请求 AI）
 3. 建议返回后更新菜单栏悬浮窗
 4. 用户点选建议 → 调用 `pasteViaClipboard` 写入微信输入框 → 你按回车发送
 
