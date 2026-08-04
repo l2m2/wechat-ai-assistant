@@ -13,9 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         popover.contentSize = NSSize(width: 340, height: 460)
         popover.behavior = .transient
-        popover.contentViewController = NSHostingController(
-            rootView: Text("WeChat AI Assistant").padding()
-        )
+        popover.contentViewController = NSHostingController(rootView: SuggestionView())
     }
 
     @objc private func togglePopover() {
