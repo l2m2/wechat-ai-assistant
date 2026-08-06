@@ -138,7 +138,7 @@ struct SuggestionView: View {
                 let raw = try await WindowCapturer.capture(windowID: win.id)
                 let normalized = ImageNormalizer.normalize(raw, targetLongEdge: 1100) ?? raw
                 guard let dataURL = SuggestionRequestBuilder.imageDataURL(from: normalized) else {
-                    await finish(status: "截图编码失败")
+                    finish(status: "截图编码失败")
                     return
                 }
                 let request = SuggestionRequestBuilder.build(scene: scene, imageDataURL: dataURL)
@@ -154,7 +154,7 @@ struct SuggestionView: View {
                     isGenerating = false
                 }
             } catch {
-                await finish(status: "生成失败：\(error.localizedDescription)")
+                finish(status: "生成失败：\(error.localizedDescription)")
             }
         }
     }

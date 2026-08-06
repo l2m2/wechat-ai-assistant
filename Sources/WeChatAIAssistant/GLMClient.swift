@@ -6,16 +6,18 @@ enum GLMClient {
     enum ClientError: Error, LocalizedError {
         case unauthorized
         case rateLimited
-        case http(Int)
+        case http(Int, String)
         case transport(Error)
+        case decodeFailed(Error)
         case emptyResponse
 
         var errorDescription: String? {
             switch self {
             case .unauthorized: return "API Key 无效"
             case .rateLimited:  return "请求过于频繁或额度已用尽"
-            case let .http(code): return "服务返回错误（HTTP \(code)）"
+            case let .http(code, body): return "服务返回错误（HTTP \(code)）：\(body)"
             case let .transport(err): return "网络请求失败：\(err.localizedDescription)"
+            case let .decodeFailed(err): return "无法解析模型响应：\(err.localizedDescription)"
             case .emptyResponse: return "模型没有返回可用建议，请重试"
             }
         }
@@ -49,12 +51,22 @@ enum GLMClient {
             case 200..<300: break
             case 401:       throw ClientError.unauthorized
             case 429:       throw ClientError.rateLimited
-            default:        throw ClientError.http(http.statusCode)
+            default:
+                let rawBody = String(data: data, encoding: .utf8)?
+                    .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                let snippet = String(rawBody.prefix(300))
+                throw ClientError.http(http.statusCode, snippet)
             }
         }
 
+        let decoded: Response
+        do {
+            decoded = try JSONDecoder().decode(Response.self, from: data)
+        } catch {
+            throw ClientError.decodeFailed(error)
+        }
+
         guard
-            let decoded = try? JSONDecoder().decode(Response.self, from: data),
             let text = decoded.choices.first?.message.content,
             !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else {
