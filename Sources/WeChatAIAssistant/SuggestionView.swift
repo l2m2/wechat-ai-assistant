@@ -6,6 +6,8 @@ struct SuggestionView: View {
     @State private var suggestions: [String] = []
     @State private var copiedIndex: Int? = nil
     @State private var captureStatus: String = ""
+    @State private var showSettings = false
+    @State private var isGenerating = false
 
     private var selectedScene: ChatScene {
         SceneCatalog.all.first { $0.id == selectedSceneID } ?? SceneCatalog.all.last!
@@ -38,7 +40,14 @@ struct SuggestionView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("微信 AI 回复助手").font(.title3).bold()
+            HStack {
+                Text("微信 AI 回复助手").font(.title3).bold()
+                Spacer()
+                Button { showSettings = true } label: {
+                    Image(systemName: "gearshape")
+                }
+                .buttonStyle(.plain)
+            }
 
             // All scenes shown at once in 3 category columns (no tab switching).
             // The active scene is a filled highlight chip.
@@ -56,7 +65,12 @@ struct SuggestionView: View {
                 }
             }
 
-            Button("生成回复建议") { generateFake() }
+            Button {
+                generateReal()
+            } label: {
+                if isGenerating { ProgressView().controlSize(.small) } else { Text("生成回复建议") }
+            }
+            .disabled(isGenerating)
 
             if !captureStatus.isEmpty {
                 Text(captureStatus).font(.caption).foregroundStyle(.secondary)
@@ -98,45 +112,56 @@ struct SuggestionView: View {
         .padding()
         .frame(width: 380, alignment: .topLeading)
         .fixedSize(horizontal: false, vertical: true)
-    }
-
-    // Placeholder generation: one fake suggestion per style. Real LLM comes later.
-    private func generateFake() {
-        copiedIndex = nil
-        suggestions = selectedScene.styles.map { style in
-            "【\(style)】这是「\(selectedScene.title)」场景下的示例建议。"
+        .sheet(isPresented: $showSettings) {
+            SettingsView(onClose: { showSettings = false })
         }
-        captureChatPane()
     }
 
-    // Capture pipeline: locate WeChat -> screenshot -> normalize -> save debug PNG.
-    // No LLM yet; the normalized image is what will later be sent to the model.
-    private func captureChatPane() {
+    // Real pipeline: check key -> locate WeChat -> screenshot -> normalize ->
+    // build request -> call GLM -> parse -> show. No fake data anymore.
+    private func generateReal() {
+        guard let apiKey = KeychainStore.read(), !apiKey.isEmpty else {
+            captureStatus = "请先在设置里填写 GLM API Key"
+            showSettings = true
+            return
+        }
         guard let win = WeChatLocator.mainWindow() else {
             captureStatus = "未找到微信窗口（微信在运行吗？）"
             return
         }
-        captureStatus = "截图中…"
+        let scene = selectedScene
+        isGenerating = true
+        captureStatus = "生成中…"
+        copiedIndex = nil
         Task {
             do {
                 let raw = try await WindowCapturer.capture(windowID: win.id)
                 let normalized = ImageNormalizer.normalize(raw, targetLongEdge: 1100) ?? raw
-                let url = FileManager.default.temporaryDirectory
-                    .appendingPathComponent("wechat_capture.png")
-                guard let png = NSBitmapImageRep(cgImage: normalized)
-                    .representation(using: .png, properties: [:]) else {
-                    await MainActor.run { captureStatus = "PNG 编码失败" }
+                guard let dataURL = SuggestionRequestBuilder.imageDataURL(from: normalized) else {
+                    await finish(status: "截图编码失败")
                     return
                 }
-                try png.write(to: url)
+                let request = SuggestionRequestBuilder.build(scene: scene, imageDataURL: dataURL)
+                let text = try await GLMClient.complete(request, apiKey: apiKey)
+                let parsed = SuggestionParser.parse(text)
                 await MainActor.run {
-                    captureStatus = "已存归一化截图: \(url.path)"
+                    if parsed.isEmpty {
+                        captureStatus = "模型没有返回可用建议，请重试"
+                    } else {
+                        suggestions = parsed
+                        captureStatus = ""
+                    }
+                    isGenerating = false
                 }
             } catch {
-                await MainActor.run {
-                    captureStatus = "截图失败: \(error.localizedDescription)"
-                }
+                await finish(status: "生成失败：\(error.localizedDescription)")
             }
         }
+    }
+
+    @MainActor
+    private func finish(status: String) {
+        captureStatus = status
+        isGenerating = false
     }
 }
