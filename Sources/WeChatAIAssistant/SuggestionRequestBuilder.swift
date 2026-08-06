@@ -39,7 +39,7 @@ enum ContentPart: Encodable {
 }
 
 enum SuggestionRequestBuilder {
-    static let model = "glm-4.6v-flash"
+    static let model = "glm-4.6v"
 
     static func systemPrompt() -> String {
         """

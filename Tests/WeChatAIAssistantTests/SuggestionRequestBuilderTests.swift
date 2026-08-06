@@ -6,9 +6,9 @@ final class SuggestionRequestBuilderTests: XCTestCase {
         ChatScene(id: "t", title: "客户/甲方沟通", category: .work, styles: ["正式", "委婉", "简短干练"])
     }
 
-    func testRequestUsesFlashModel() {
+    func testRequestUsesConfiguredModel() {
         let req = SuggestionRequestBuilder.build(scene: scene, imageDataURL: "data:image/png;base64,AAAA")
-        XCTAssertEqual(req.model, "glm-4.6v-flash")
+        XCTAssertEqual(req.model, "glm-4.6v")
     }
 
     func testMessagesAreSystemThenUser() {
