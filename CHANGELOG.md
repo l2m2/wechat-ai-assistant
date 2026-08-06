@@ -5,7 +5,7 @@
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-## Unreleased
+## 0.1.0 (2026-08-06)
 
 ### Added
 - 菜单栏常驻助手，点击弹出面板
@@ -15,6 +15,7 @@
 - 设置面板录入 GLM API Key，凭据存于系统钥匙串
 - 建议列表点选即复制到剪贴板
 - 面板内退出入口
+- 应用图标：微信绿对话气泡 + AI 星点，在 Finder 与切换器中显示
 
 ### Changed
 - 面板高度随内容自适应

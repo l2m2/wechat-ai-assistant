@@ -8,6 +8,7 @@ set -euo pipefail
 # grant sticks to it.
 #
 # Usage: Scripts/build-app.sh [debug|release]   (default: debug)
+# Set UNIVERSAL=1 to produce a fat arm64+x86_64 binary (used for release builds).
 
 CONFIG="${1:-debug}"
 APP_NAME="WeChatAIAssistant"
@@ -17,10 +18,15 @@ BUNDLE_ID="com.l2m2.wechat-ai-assistant"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-echo "==> swift build ($CONFIG)"
-swift build -c "$CONFIG"
+ARCH_FLAGS=()
+if [ "${UNIVERSAL:-0}" = "1" ]; then
+    ARCH_FLAGS=(--arch arm64 --arch x86_64)
+fi
 
-BIN_DIR="$(swift build -c "$CONFIG" --show-bin-path)"
+echo "==> swift build ($CONFIG${UNIVERSAL:+, universal})"
+swift build -c "$CONFIG" "${ARCH_FLAGS[@]}"
+
+BIN_DIR="$(swift build -c "$CONFIG" "${ARCH_FLAGS[@]}" --show-bin-path)"
 BIN_PATH="$BIN_DIR/$APP_NAME"
 APP_DIR="$ROOT/$APP_NAME.app"
 MACOS_DIR="$APP_DIR/Contents/MacOS"
