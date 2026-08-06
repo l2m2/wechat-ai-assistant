@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+  <!-- Menu-bar status item glyph: a solid speech bubble with an AI spark
+       knocked out of it. Single colour (black) on transparent, meant to be
+       used as an AppKit template image (auto-tinted for light/dark menu bar). -->
+  <defs>
+    <mask id="cut">
+      <!-- white = keep, black = hole -->
+      <rect x="5" y="6" width="26" height="17" rx="5.5" fill="#fff"/>
+      <path d="M12 22 L20 22 L11 31 Z" fill="#fff"/>
+      <!-- spark cut out -->
+      <path fill="#000" d="M18 9.5 Q19.4 13.6 23.5 15 Q19.4 16.4 18 20.5 Q16.6 16.4 12.5 15 Q16.6 13.6 18 9.5 Z"/>
+    </mask>
+  </defs>
+  <rect x="0" y="0" width="36" height="36" fill="#000" mask="url(#cut)"/>
+</svg>

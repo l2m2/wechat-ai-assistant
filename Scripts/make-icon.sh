@@ -33,3 +33,8 @@ render icon_512x512@2x.png  1024
 
 iconutil -c icns "$ICONSET" -o "$OUT"
 echo "==> wrote $OUT"
+
+# Menu-bar status item glyph: 36px (18pt @2x) template PNG rendered from its SVG.
+sips -s format png -z 36 36 "$ROOT/Resources/StatusBarIcon.svg" \
+    --out "$ROOT/Resources/StatusBarIcon.png" >/dev/null
+echo "==> wrote $ROOT/Resources/StatusBarIcon.png"

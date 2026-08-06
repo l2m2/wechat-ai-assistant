@@ -7,7 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        statusItem.button?.title = "💬"
+        configureStatusButtonImage()
         statusItem.button?.action = #selector(togglePopover)
         statusItem.button?.target = self
 
@@ -17,6 +17,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hosting.sizingOptions = [.preferredContentSize]
         popover.contentViewController = hosting
         popover.behavior = .transient
+    }
+
+    /// Use the bundled monochrome logo (bubble + AI spark) as a template image so
+    /// it auto-tints for light/dark menu bars. Falls back to an emoji when the
+    /// asset is missing (e.g. running unbundled via `swift run`).
+    private func configureStatusButtonImage() {
+        guard let button = statusItem.button else { return }
+        if let url = Bundle.main.url(forResource: "StatusBarIcon", withExtension: "png"),
+           let image = NSImage(contentsOf: url) {
+            image.isTemplate = true
+            image.size = NSSize(width: 18, height: 18)
+            button.image = image
+        } else {
+            button.title = "💬"
+        }
     }
 
     @objc private func togglePopover() {
