@@ -49,8 +49,26 @@ cat > "$APP_DIR/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-echo "==> ad-hoc codesign"
-codesign --force --sign - "$APP_DIR"
+# Prefer a stable self-signed identity so the Screen Recording / keychain
+# grants survive rebuilds (ad-hoc signing changes the cdhash every build and
+# re-prompts). A self-signed cert need NOT be in the system trust store for
+# this — TCC matches the app against the cert-based signing requirement, which
+# is stable across rebuilds regardless of trust. So we match the identity by
+# name even when it is untrusted (which find-identity -v would hide) and sign
+# by its SHA-1 hash. Falls back to ad-hoc when absent, keeping the repo
+# portable — the cert lives only in the developer's local keychain.
+SIGN_IDENTITY="${SIGN_IDENTITY:-WeChatAIAssistant Dev}"
+IDENTITY_HASH="$(security find-identity -p codesigning 2>/dev/null \
+    | grep -F "\"$SIGN_IDENTITY\"" | grep -oE '[0-9A-F]{40}' | head -1)"
+if [ -n "$IDENTITY_HASH" ]; then
+    echo "==> codesign with stable identity: $SIGN_IDENTITY ($IDENTITY_HASH)"
+    codesign --force --sign "$IDENTITY_HASH" "$APP_DIR"
+else
+    echo "==> ad-hoc codesign (no '$SIGN_IDENTITY' identity found)"
+    echo "    Screen Recording / keychain permission will re-prompt on each rebuild."
+    echo "    Create a self-signed Code Signing cert named '$SIGN_IDENTITY' to make it stick."
+    codesign --force --sign - "$APP_DIR"
+fi
 
 echo "==> done: $APP_DIR"
 echo "Launch it with:  open \"$APP_DIR\""
