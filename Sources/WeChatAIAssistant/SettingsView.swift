@@ -16,16 +16,19 @@ struct SettingsView: View {
                 Text(status).font(.caption).foregroundStyle(.secondary)
             }
             HStack {
-                Button("保存") {
-                    do { try KeychainStore.save(keyInput); status = "已保存" }
-                    catch { status = "保存失败：\(error.localizedDescription)" }
-                }
+                // Clear removes a stored key; secondary action, kept to the side.
                 Button("清除") {
                     do { try KeychainStore.delete(); keyInput = ""; status = "已清除" }
                     catch { status = "清除失败：\(error.localizedDescription)" }
                 }
                 Spacer()
-                Button("完成") { onClose() }
+                // Primary action: save the key and dismiss in one step. Stay open
+                // on failure so the error is visible.
+                Button("保存并关闭") {
+                    do { try KeychainStore.save(keyInput); onClose() }
+                    catch { status = "保存失败：\(error.localizedDescription)" }
+                }
+                .keyboardShortcut(.defaultAction)
             }
         }
         .padding()
