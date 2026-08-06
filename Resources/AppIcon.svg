@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- App icon: 微信AI回复助手 -->
+  <!-- Concept: white speech bubble (WeChat chat) + green AI spark (AI-generated reply) -->
+  <defs>
+    <!-- WeChat-green base, subtle top-to-bottom gradient for depth -->
+    <linearGradient id="base" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0ACB6A"/>
+      <stop offset="1" stop-color="#04A652"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded-rect card, macOS Big Sur icon grid (824x824, r~185, centered) -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#base)"/>
+
+  <!-- Speech bubble: body + tail, unioned as one white group -->
+  <g fill="#ffffff">
+    <rect x="300" y="285" width="424" height="250" rx="56"/>
+    <!-- tail, bottom-left, overlaps body so the union is seamless -->
+    <path d="M400 515 L472 515 L378 632 Z"/>
+  </g>
+
+  <!-- Main AI spark (4-point sparkle), green, centered in bubble -->
+  <path fill="#07C160"
+        d="M512 310 Q532 390 612 410 Q532 430 512 510 Q492 430 412 410 Q492 390 512 310 Z"/>
+
+  <!-- Secondary small spark, upper-right, for the AI 'sparkle' feel -->
+  <path fill="#07C160"
+        d="M636 300 Q643.6 330.4 674 338 Q643.6 345.6 636 376 Q628.4 345.6 598 338 Q628.4 330.4 636 300 Z"/>
+</svg>
