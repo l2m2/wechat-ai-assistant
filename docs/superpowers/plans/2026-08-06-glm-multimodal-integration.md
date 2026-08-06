@@ -17,7 +17,7 @@
 - **不写**会真实联网或产生费用的自动化测试。
 - 模型名、baseURL、提示词**写死在代码常量**，不做 UI 可配置。
 - key 只存 macOS 钥匙串，不落明文文件、不进 git。
-- GLM 兼容端点：`https://open.bigmodel.cn/api/paas/v4/chat/completions`；模型常量 `glm-4v-flash`（免费 flash 视觉模型；实现前用户确认 BigModel 文档当前的确切模型 id，如为 `glm-4.6v-flash` 则改此常量）。
+- GLM 兼容端点：`https://open.bigmodel.cn/api/paas/v4/chat/completions`；模型常量 `glm-4.6v-flash`（已核对 BigModel 官方文档：GLM-4.6V-Flash 是 GLM-4.6V 的免费版本，确切 id 为 `glm-4.6v-flash`）。
 
 ---
 
@@ -136,7 +136,7 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
   - `struct ChatMessage: Encodable { let role: String; let content: [ContentPart] }`
   - `enum ContentPart: Encodable { case text(String); case imageURL(String) }` — 自定义编码为 `{"type":"text","text":...}` 与 `{"type":"image_url","image_url":{"url":...}}`
   - `enum SuggestionRequestBuilder`
-  - `static let model = "glm-4v-flash"`
+  - `static let model = "glm-4.6v-flash"`
   - `static func systemPrompt() -> String`
   - `static func build(scene: ChatScene, imageDataURL: String) -> ChatCompletionRequest`
   - `static func imageDataURL(from image: CGImage) -> String?` — CGImage → PNG → `data:image/png;base64,...`
@@ -154,7 +154,7 @@ final class SuggestionRequestBuilderTests: XCTestCase {
 
     func testRequestUsesFlashModel() {
         let req = SuggestionRequestBuilder.build(scene: scene, imageDataURL: "data:image/png;base64,AAAA")
-        XCTAssertEqual(req.model, "glm-4v-flash")
+        XCTAssertEqual(req.model, "glm-4.6v-flash")
     }
 
     func testMessagesAreSystemThenUser() {
@@ -248,7 +248,7 @@ enum ContentPart: Encodable {
 }
 
 enum SuggestionRequestBuilder {
-    static let model = "glm-4v-flash"
+    static let model = "glm-4.6v-flash"
 
     static func systemPrompt() -> String {
         """
@@ -673,9 +673,9 @@ Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 Run: `swift build && swift test`
 Expected: Build complete；纯逻辑测试全绿。
 
-- [ ] **Step 2: 确认模型 id**
+- [ ] **Step 2: 模型 id 已核对**
 
-打开 BigModel 文档，确认免费 flash 视觉模型的确切 id。若不是 `glm-4v-flash`，改 `SuggestionRequestBuilder.model` 常量后重跑 Step 1。
+已确认 BigModel 官方文档：免费视觉模型 id 为 `glm-4.6v-flash`（GLM-4.6V 的免费版本）。无需改动，直接进入下一步。
 
 - [ ] **Step 3: 重新打包**
 
