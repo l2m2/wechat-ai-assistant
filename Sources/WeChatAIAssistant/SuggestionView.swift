@@ -11,29 +11,59 @@ struct SuggestionView: View {
         SceneCatalog.all.first { $0.id == selectedSceneID } ?? SceneCatalog.all.last!
     }
 
+    private func scenes(in category: SceneCategory) -> [ChatScene] {
+        SceneCatalog.all.filter { $0.category == category }
+    }
+
+    private func sceneChip(_ scene: ChatScene) -> some View {
+        let isSelected = scene.id == selectedSceneID
+        return Button {
+            selectedSceneID = scene.id
+        } label: {
+            Text(scene.title)
+                .font(.subheadline)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 4)
+                .padding(.horizontal, 6)
+                .background(
+                    isSelected ? Color.accentColor : Color.gray.opacity(0.12),
+                    in: RoundedRectangle(cornerRadius: 6)
+                )
+                .foregroundStyle(isSelected ? Color.white : Color.primary)
+        }
+        .buttonStyle(.plain)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("微信 AI 回复助手").font(.headline)
+            Text("微信 AI 回复助手").font(.title3).bold()
 
-            Picker("场景", selection: $selectedSceneID) {
-                ForEach(SceneCatalog.grouped(), id: \.0) { group in
-                    Section(header: Text(group.0.rawValue)) {
-                        ForEach(group.1) { scene in
-                            Text(scene.title).tag(scene.id)
+            // All scenes shown at once in 3 category columns (no tab switching).
+            // The active scene is a filled highlight chip.
+            HStack(alignment: .top, spacing: 8) {
+                ForEach([SceneCategory.work, .social, .general], id: \.self) { category in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(category.rawValue)
+                            .font(.subheadline).bold()
+                            .foregroundStyle(.secondary)
+                        ForEach(scenes(in: category)) { scene in
+                            sceneChip(scene)
                         }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            .pickerStyle(.menu)
 
-            Button("生成") { generateFake() }
+            Button("生成回复建议") { generateFake() }
 
             if !captureStatus.isEmpty {
                 Text(captureStatus).font(.caption).foregroundStyle(.secondary)
             }
 
             if suggestions.isEmpty {
-                Text("选好场景后点「生成」").foregroundStyle(.secondary)
+                Text("选好场景后点「生成回复建议」").foregroundStyle(.secondary)
             } else {
                 ForEach(Array(suggestions.enumerated()), id: \.offset) { index, text in
                     Button {
@@ -51,10 +81,23 @@ struct SuggestionView: View {
                     .buttonStyle(.plain)
                 }
             }
-            Spacer()
+
+            Divider()
+            HStack {
+                Spacer()
+                Button {
+                    NSApplication.shared.terminate(nil)
+                } label: {
+                    Label("退出", systemImage: "power")
+                        .font(.callout)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+            }
         }
         .padding()
-        .frame(width: 340, height: 460, alignment: .topLeading)
+        .frame(width: 380, alignment: .topLeading)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     // Placeholder generation: one fake suggestion per style. Real LLM comes later.

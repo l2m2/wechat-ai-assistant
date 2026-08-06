@@ -11,9 +11,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem.button?.action = #selector(togglePopover)
         statusItem.button?.target = self
 
-        popover.contentSize = NSSize(width: 340, height: 460)
+        // Let the popover size to the SwiftUI content's ideal height (the view fixes
+        // its own width to 380 and its height to content via fixedSize).
+        let hosting = NSHostingController(rootView: SuggestionView())
+        hosting.sizingOptions = [.preferredContentSize]
+        popover.contentViewController = hosting
         popover.behavior = .transient
-        popover.contentViewController = NSHostingController(rootView: SuggestionView())
     }
 
     @objc private func togglePopover() {
