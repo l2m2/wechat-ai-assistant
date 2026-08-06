@@ -8,7 +8,7 @@ enum ImageNormalizer {
     }
 
     // Crop to chat pane then downscale so the long edge == targetLongEdge.
-    static func normalize(_ image: CGImage, targetLongEdge: Int, sidebarRatio: CGFloat = 0.28) -> CGImage? {
+    static func normalize(_ image: CGImage, targetLongEdge: Int, sidebarRatio: CGFloat = 0.34) -> CGImage? {
         let crop = chatPaneRect(imageWidth: image.width, imageHeight: image.height, sidebarRatio: sidebarRatio)
         guard let cropped = image.cropping(to: crop) else { return nil }
 
