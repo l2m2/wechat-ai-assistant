@@ -12,7 +12,7 @@ set -euo pipefail
 
 CONFIG="${1:-debug}"
 APP_NAME="WeChatAIAssistant"
-DISPLAY_NAME="微信AI助手"
+DISPLAY_NAME="接话吃草"
 BUNDLE_ID="com.l2m2.wechat-ai-assistant"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -28,12 +28,15 @@ swift build -c "$CONFIG" "${ARCH_FLAGS[@]}"
 
 BIN_DIR="$(swift build -c "$CONFIG" "${ARCH_FLAGS[@]}" --show-bin-path)"
 BIN_PATH="$BIN_DIR/$APP_NAME"
-APP_DIR="$ROOT/$APP_NAME.app"
+# Bundle folder is named after the display name so Finder / Launchpad show it.
+# The executable inside stays $APP_NAME (must match CFBundleExecutable & the
+# SwiftPM product), and the bundle id is unchanged, so TCC grants still apply.
+APP_DIR="$ROOT/$DISPLAY_NAME.app"
 MACOS_DIR="$APP_DIR/Contents/MacOS"
 RESOURCES_DIR="$APP_DIR/Contents/Resources"
 
 echo "==> assembling $APP_DIR"
-rm -rf "$APP_DIR"
+rm -rf "$APP_DIR" "$ROOT/$APP_NAME.app"   # also drop any stale ASCII-named bundle
 mkdir -p "$MACOS_DIR" "$RESOURCES_DIR"
 cp "$BIN_PATH" "$MACOS_DIR/$APP_NAME"
 cp "$ROOT/Resources/AppIcon.icns" "$RESOURCES_DIR/AppIcon.icns"
@@ -44,7 +47,7 @@ cat > "$APP_DIR/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleName</key><string>${APP_NAME}</string>
+    <key>CFBundleName</key><string>${DISPLAY_NAME}</string>
     <key>CFBundleDisplayName</key><string>${DISPLAY_NAME}</string>
     <key>CFBundleIdentifier</key><string>${BUNDLE_ID}</string>
     <key>CFBundleExecutable</key><string>${APP_NAME}</string>
