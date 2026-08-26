@@ -23,10 +23,12 @@ if [ "${UNIVERSAL:-0}" = "1" ]; then
     ARCH_FLAGS=(--arch arm64 --arch x86_64)
 fi
 
+# bash 3.2 (what macOS ships) treats "${arr[@]}" on an empty array as unbound
+# under `set -u`, so guard every expansion. Only the universal build fills it.
 echo "==> swift build ($CONFIG${UNIVERSAL:+, universal})"
-swift build -c "$CONFIG" "${ARCH_FLAGS[@]}"
+swift build -c "$CONFIG" ${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"}
 
-BIN_DIR="$(swift build -c "$CONFIG" "${ARCH_FLAGS[@]}" --show-bin-path)"
+BIN_DIR="$(swift build -c "$CONFIG" ${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"} --show-bin-path)"
 BIN_PATH="$BIN_DIR/$APP_NAME"
 # Bundle folder is named after the display name so Finder / Launchpad show it.
 # The executable inside stays $APP_NAME (must match CFBundleExecutable & the
