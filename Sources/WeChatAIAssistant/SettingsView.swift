@@ -22,6 +22,10 @@ struct SettingsView: View {
                     catch { status = "清除失败：\(error.localizedDescription)" }
                 }
                 Spacer()
+                // Escape hatch: leave without touching what's stored. Bound to Esc
+                // because a sheet ignores clicks outside itself.
+                Button("取消") { onClose() }
+                    .keyboardShortcut(.cancelAction)
                 // Primary action: save the key and dismiss in one step. Stay open
                 // on failure so the error is visible.
                 Button("保存并关闭") {
